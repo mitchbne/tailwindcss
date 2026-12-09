@@ -12,9 +12,40 @@ cache:
     - '/root/.local/share/pnpm/store'
 
 steps:
+  - label: ':test_tube: Unit tests'
+    key: 'test'
+    command: '.buildkite/steps/test.sh'
+    # Vitest runs the test files in parallel, one process for each core.
+    agents:
+      queue: 'linux-large'
+    timeout_in_minutes: 10
+
+  - label: ':lint-roller: Lint'
+    key: 'lint'
+    command: '.buildkite/steps/lint.sh'
+    timeout_in_minutes: 10
+
+  - label: ':playwright: UI tests'
+    key: 'ui-tests'
+    command: '.buildkite/steps/ui-tests.sh'
+    timeout_in_minutes: 10
+
   - label: ':jigsaw: Integration tests / upgrade'
     key: 'upgrade'
     command: '.buildkite/steps/integration-tests.sh upgrade'
     agents:
       queue: 'linux-large'
     timeout_in_minutes: 10
+
+  - label: ':jigsaw: Integration tests / {{matrix}}'
+    key: 'integration-tests'
+    command: '.buildkite/steps/integration-tests.sh {{matrix}}'
+    timeout_in_minutes: 10
+    matrix:
+      - 'vite'
+      - 'cli'
+      - 'postcss'
+      - 'oxide'
+      - 'webpack'
+      - 'turbopack'
+      - 'node'
