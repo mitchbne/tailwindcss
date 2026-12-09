@@ -2,7 +2,7 @@ steps:
   - label: ":test_tube: Build and test"
     key: "test"
     command: ".buildkite/steps/test.sh"
-    timeout_in_minutes: 30
+    timeout_in_minutes: 10
     agents:
       queue: "linux-large"
     plugins:
