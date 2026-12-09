@@ -3,6 +3,8 @@ steps:
     key: "test"
     command: ".buildkite/steps/test.sh"
     timeout_in_minutes: 30
+    agents:
+      queue: "linux-large"
     plugins:
       - docker#v5.15.0:
           image: "node:24-bookworm"
