@@ -1,14 +1,30 @@
 agents:
   queue: 'linux-medium'
 
+cache:
+  paths:
+    - '.turbo/cache'
+    - 'target'
+    - '/root/.cargo'
+    - '/root/.rustup'
+
 steps:
-  - label: ':docker: Build Playwright image'
-    key: 'build-playwright-image'
+  - label: ':docker: Inspect Playwright image'
+    key: 'inspect-playwright-image'
     command: |
-      docker buildx build \
-        --file .buildkite/Dockerfile.playwright \
-        --platform linux/amd64 \
-        --tag "$$BUILDKITE_HOSTED_REGISTRY_URL/tailwindcss-playwright:1.62.1" \
-        --progress plain \
-        --push .
+      image="$$BUILDKITE_HOSTED_REGISTRY_URL/tailwindcss-playwright:1.62.1"
+      digest=$$(docker buildx imagetools inspect --raw "$$image" | jq -r '.manifests[] | select(.platform.architecture == "amd64") | .digest')
+      docker buildx imagetools inspect --raw "$${image%:*}@$$digest" | jq '{compressed_bytes: ([.layers[].size] | add), layers: [.layers[].size]}'
+    timeout_in_minutes: 10
+
+  - label: ':nodejs: Image startup control'
+    key: 'image-control'
+    image: 'node:24-bookworm'
+    command: 'node --version'
+    timeout_in_minutes: 10
+
+  - label: ':playwright: UI tests'
+    key: 'ui-tests'
+    image: '${BUILDKITE_HOSTED_REGISTRY_URL}/tailwindcss-playwright:1.62.1'
+    command: '.buildkite/steps/ui-tests.sh'
     timeout_in_minutes: 10
