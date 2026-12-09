@@ -33,6 +33,11 @@ steps:
     # The Playwright reporter sends the results to the Tailwind CSS UI suite.
     secrets:
       BUILDKITE_ANALYTICS_TOKEN: ANALYTICS_TOKEN_UI
+    # The reporter keeps 2,048 step spans for each test file unless told
+    # otherwise. `packages/tailwindcss/tests/ui.spec.ts` records about 4,700,
+    # and up to three times that when every test is retried twice.
+    env:
+      BUILDKITE_TESTS_OTEL_CHILD_SPAN_QUEUE_SIZE: '16384'
     timeout_in_minutes: 10
 
   - label: ':jigsaw: Integration tests / {{matrix}}'
