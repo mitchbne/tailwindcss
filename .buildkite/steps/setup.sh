@@ -9,10 +9,11 @@
 # target directory and Turborepo's cache between builds. Buildkite Cache keeps
 # node_modules, keyed on the lockfile (see .buildkite/cache.yml).
 #
-# A job can get an empty volume, for example after some hours without a build.
-# Buildkite Cache also keeps the Rust toolchain and Turborepo's cache entries
-# for one commit, and this script restores them when the volume has none. The
-# lint step saves them (see save-caches.sh).
+# A job can get an empty volume, or an old version of the volume, and the jobs
+# of one build can each get a different version. Buildkite Cache also keeps the
+# Rust toolchain and Turborepo's cache entries for one commit, and this script
+# restores them when the volume lacks them. The lint step saves them (see
+# save-caches.sh).
 
 set -euo pipefail
 
@@ -62,7 +63,10 @@ export TURBO_CACHE_DIR=".turbo/cache/rust-$rust_key"
 export RUST_KEY="$rust_key"
 TREE_KEY=$(git rev-parse 'HEAD^{tree}')
 export TREE_KEY
-if [[ -z "$(ls -A "$TURBO_CACHE_DIR" 2>/dev/null)" ]]; then
+# Restore when the volume lacks the build of the native binding, which takes
+# about a minute to compile. Checking for an empty directory is not enough: an
+# old version of the volume has entries, but not this commit's.
+if ! grep -q '^@tailwindcss/oxide#build .* HIT$' < <("$(dirname "$0")/turbo-build-tasks.sh"); then
   buildkite-agent cache restore --name turbo
   if [[ -d .turbo/export ]]; then
     mkdir -p "$TURBO_CACHE_DIR"

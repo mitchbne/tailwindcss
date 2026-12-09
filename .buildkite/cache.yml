@@ -36,7 +36,7 @@ caches:
       - 'playgrounds/vite/node_modules'
 
   # The cache volume in pipeline.yml holds the directories of the two caches
-  # below. steps/setup.sh restores an entry only when the volume has none.
+  # below. steps/setup.sh restores an entry only when the volume lacks it.
   #
   # The toolchains, without the crates that Cargo downloads into `~/.cargo`.
   - name: 'rust'

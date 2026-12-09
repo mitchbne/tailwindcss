@@ -12,10 +12,8 @@ echo "--- :floppy_disk: Save caches"
 # the entries of this commit's build tasks, so that the saved entry stays small.
 rm -rf .turbo/export
 mkdir -p .turbo/export
-# The same tasks as the `build` script in package.json.
-pnpm exec turbo build --filter='!./playgrounds/*' --dry=json |
-  node -p 'JSON.parse(require("fs").readFileSync(0)).tasks.map((task) => task.hash).join("\n")' |
-  while read -r hash; do
+"$(dirname "$0")/turbo-build-tasks.sh" |
+  while read -r _ hash _; do
     find "$TURBO_CACHE_DIR" -name "$hash*" -exec cp -t .turbo/export {} +
   done
 du -sh .turbo/export
