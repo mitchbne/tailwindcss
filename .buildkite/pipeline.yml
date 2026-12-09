@@ -17,6 +17,10 @@ steps:
     # Vitest runs the test files in parallel, one process for each core.
     agents:
       queue: 'linux-large'
+    # The Vitest reporter sends the results to the Tailwind CSS suite in Test
+    # Engine.
+    secrets:
+      BUILDKITE_ANALYTICS_TOKEN: ANALYTICS_TOKEN
     timeout_in_minutes: 10
 
   - label: ':lint-roller: Lint'
@@ -32,6 +36,14 @@ steps:
   - label: ':playwright: UI tests'
     key: 'ui-tests'
     command: '.buildkite/steps/ui-tests.sh'
+    # The Playwright reporter sends the results to the Tailwind CSS UI suite.
+    secrets:
+      BUILDKITE_ANALYTICS_TOKEN: ANALYTICS_TOKEN_UI
+    # The reporter keeps 2,048 step spans for each test file unless told
+    # otherwise. `packages/tailwindcss/tests/ui.spec.ts` records about 4,700,
+    # and up to three times that when every test is retried twice.
+    env:
+      BUILDKITE_TESTS_OTEL_CHILD_SPAN_QUEUE_SIZE: '16384'
     timeout_in_minutes: 10
     if_changed:
       include: '**'
@@ -40,12 +52,16 @@ steps:
         - 'packages/@tailwindcss-{cli,postcss,standalone,turbopack,upgrade,vite,webpack}/**'
         - 'integrations/**'
 
+  # The Vitest reporter sends the results of every step in the group to the
+  # Tailwind CSS Integration suite.
   - group: ':jigsaw: Integration tests'
     key: 'integration-tests'
     steps:
       - label: ':jigsaw: Integration tests / upgrade'
         key: 'integration-tests-upgrade'
         command: '.buildkite/steps/integration-tests.sh upgrade'
+        secrets: &integration_suite_token
+          BUILDKITE_ANALYTICS_TOKEN: ANALYTICS_TOKEN_INTEGRATION
         timeout_in_minutes: 10
         if_changed:
           include: '**'
@@ -57,6 +73,7 @@ steps:
       - label: ':jigsaw: Integration tests / vite'
         key: 'integration-tests-vite'
         command: '.buildkite/steps/integration-tests.sh vite'
+        secrets: *integration_suite_token
         timeout_in_minutes: 10
         if_changed:
           include: '**'
@@ -68,6 +85,7 @@ steps:
       - label: ':jigsaw: Integration tests / cli'
         key: 'integration-tests-cli'
         command: '.buildkite/steps/integration-tests.sh cli'
+        secrets: *integration_suite_token
         timeout_in_minutes: 10
         if_changed:
           include: '**'
@@ -79,6 +97,7 @@ steps:
       - label: ':jigsaw: Integration tests / postcss'
         key: 'integration-tests-postcss'
         command: '.buildkite/steps/integration-tests.sh postcss'
+        secrets: *integration_suite_token
         timeout_in_minutes: 10
         if_changed:
           include: '**'
@@ -90,6 +109,7 @@ steps:
       - label: ':jigsaw: Integration tests / oxide'
         key: 'integration-tests-oxide'
         command: '.buildkite/steps/integration-tests.sh oxide'
+        secrets: *integration_suite_token
         timeout_in_minutes: 10
         if_changed:
           include: '**'
@@ -101,6 +121,7 @@ steps:
       - label: ':jigsaw: Integration tests / webpack'
         key: 'integration-tests-webpack'
         command: '.buildkite/steps/integration-tests.sh webpack'
+        secrets: *integration_suite_token
         timeout_in_minutes: 10
         if_changed:
           include: '**'
@@ -112,6 +133,7 @@ steps:
       - label: ':jigsaw: Integration tests / turbopack'
         key: 'integration-tests-turbopack'
         command: '.buildkite/steps/integration-tests.sh turbopack'
+        secrets: *integration_suite_token
         timeout_in_minutes: 10
         if_changed:
           include: '**'
@@ -123,6 +145,7 @@ steps:
       - label: ':jigsaw: Integration tests / node'
         key: 'integration-tests-node'
         command: '.buildkite/steps/integration-tests.sh node'
+        secrets: *integration_suite_token
         timeout_in_minutes: 10
         if_changed:
           include: '**'

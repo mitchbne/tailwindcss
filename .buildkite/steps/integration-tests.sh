@@ -12,5 +12,9 @@ source "$(dirname "$0")/setup.sh"
 git config --global user.name "Buildkite"
 git config --global user.email "buildkite@example.com"
 
+# Vitest runs in `integrations`, so the Test Engine reporter needs the prefix to
+# name the test files from the repository root.
+export BUILDKITE_ANALYTICS_LOCATION_PREFIX=integrations
+
 echo "+++ :jigsaw: Test $1"
 pnpm run test:integrations "./integrations/$1"
