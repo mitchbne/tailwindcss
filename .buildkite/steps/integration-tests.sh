@@ -13,4 +13,9 @@ git config --global user.name "Buildkite"
 git config --global user.email "buildkite@example.com"
 
 echo "+++ :jigsaw: Test $1"
-pnpm run test:integrations "./integrations/$1"
+if [[ "$1" == upgrade ]]; then
+  export TAILWIND_INTEGRATION_CONCURRENT=1
+  pnpm run test:integrations "./integrations/$1" --maxConcurrency=4
+else
+  pnpm run test:integrations "./integrations/$1"
+fi
