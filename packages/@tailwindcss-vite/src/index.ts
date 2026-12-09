@@ -1,3 +1,4 @@
+// Probe for the if_changed measurement: a change to the Vite plugin only.
 import {
   compile,
   env,
