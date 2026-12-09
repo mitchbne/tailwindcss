@@ -37,6 +37,8 @@ caches:
 
   # The cache volume in pipeline.yml holds the directories of the two caches
   # below. steps/setup.sh restores an entry only when the volume has none.
+  #
+  # The toolchains, without the crates that Cargo downloads into `~/.cargo`.
   - name: 'rust'
     cache_key:
       - 'rust'
@@ -44,7 +46,6 @@ caches:
       - agent: 'arch'
       - checksum: 'rust-toolchain.toml'
     target_paths:
-      - '~/.cargo'
       - '~/.rustup'
 
   # The Turborepo cache entries of the build tasks of one commit, which
