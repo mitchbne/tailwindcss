@@ -1,7 +1,58 @@
+image: 'node:24-bookworm'
+
+agents:
+  queue: 'linux-medium'
+
+cache:
+  paths:
+    - '.turbo/cache'
+    - 'target'
+    - '/root/.cargo'
+    - '/root/.rustup'
+
 steps:
+  - label: ':test_tube: Unit tests'
+    key: 'test'
+    command: '.buildkite/steps/test.sh'
+    # Vitest runs the test files in parallel, one process for each core.
+    agents:
+      queue: 'linux-large'
+    timeout_in_minutes: 10
+
+  - label: ':lint-roller: Lint'
+    key: 'lint'
+    command: '.buildkite/steps/lint.sh'
+    timeout_in_minutes: 10
+
+  - label: ':playwright: UI tests'
+    key: 'ui-tests'
+    command: '.buildkite/steps/ui-tests.sh'
+    timeout_in_minutes: 10
+
+  - label: ':jigsaw: Integration tests / {{matrix}}'
+    key: 'integration-tests'
+    command: '.buildkite/steps/integration-tests.sh {{matrix}}'
+    timeout_in_minutes: 10
+    matrix:
+      - 'upgrade'
+      - 'vite'
+      - 'cli'
+      - 'postcss'
+      - 'oxide'
+      - 'webpack'
+      - 'turbopack'
+      - 'node'
+
   - label: ':windows: Unit tests'
     key: 'test-windows'
     command: 'powershell -NoProfile -File .buildkite/steps/test-windows.ps1'
     agents:
       queue: 'windows-large'
+    timeout_in_minutes: 30
+
+  - label: ':apple: Unit tests'
+    key: 'test-macos'
+    command: 'bash .buildkite/steps/test-macos.sh'
+    agents:
+      queue: 'macos-15-medium'
     timeout_in_minutes: 30
