@@ -8,6 +8,12 @@
 # The cache volume in .buildkite/pipeline.yml keeps the Rust toolchain, Cargo's
 # target directory and Turborepo's cache between builds. Buildkite Cache keeps
 # node_modules, keyed on the lockfile (see .buildkite/cache.yml).
+#
+# A job can get an empty volume, or an old version of the volume, and the jobs
+# of one build can each get a different version. Buildkite Cache also keeps the
+# Rust toolchain and Turborepo's cache entries for one commit, and this script
+# restores them when the volume lacks them. The lint step saves them (see
+# save-caches.sh).
 
 set -euo pipefail
 
@@ -19,12 +25,21 @@ corepack enable
 # global one.
 corepack install --global "$(node -p 'require("./package.json").packageManager')"
 if [[ ! -x "$HOME/.cargo/bin/rustup" ]]; then
+  # The volume is empty. Restore the toolchain, then install rustup itself,
+  # which is a small download.
+  buildkite-agent cache restore --name rust
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
 fi
 # shellcheck source=/dev/null
 . "$HOME/.cargo/env"
-# Installs the toolchain that rust-toolchain.toml pins, then the WASM target.
+# Installs the toolchain that rust-toolchain.toml pins, unless the volume or
+# the restore provided it, then the WASM target.
 rustup target add wasm32-wasip1-threads
+# The profile in rust-toolchain.toml includes the documentation, which no step
+# reads. Removing it keeps the `rust` cache entry small.
+if grep -q '^rust-docs' < <(rustup component list --installed); then
+  rustup component remove rust-docs
+fi
 
 echo "--- :pnpm: Install dependencies"
 buildkite-agent cache exec --name node_modules -- pnpm install --frozen-lockfile
@@ -42,4 +57,20 @@ echo "--- :hammer: Build"
 rust_inputs=(crates Cargo.toml Cargo.lock rust-toolchain.toml)
 rust_key=$(git ls-files -s "${rust_inputs[@]}" | git hash-object --stdin)
 export TURBO_CACHE_DIR=".turbo/cache/rust-$rust_key"
+# Parts of the `turbo` cache key in .buildkite/cache.yml. A commit with other
+# files restores the newest entry that has the same Rust inputs, which still
+# holds the build of every package that the commit did not change.
+export RUST_KEY="$rust_key"
+TREE_KEY=$(git rev-parse 'HEAD^{tree}')
+export TREE_KEY
+# Restore when the volume lacks the build of the native binding, which takes
+# about a minute to compile. Checking for an empty directory is not enough: an
+# old version of the volume has entries, but not this commit's.
+if ! grep -q '^@tailwindcss/oxide#build .* HIT$' < <("$(dirname "$0")/turbo-build-tasks.sh"); then
+  buildkite-agent cache restore --name turbo
+  if [[ -d .turbo/export ]]; then
+    mkdir -p "$TURBO_CACHE_DIR"
+    find .turbo/export -type f -exec mv -t "$TURBO_CACHE_DIR" {} +
+  fi
+fi
 CARGO_PROFILE_RELEASE_LTO=off pnpm run build

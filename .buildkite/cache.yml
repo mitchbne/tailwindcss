@@ -34,3 +34,29 @@ caches:
       - 'playgrounds/nextjs/node_modules'
       - 'playgrounds/v3/node_modules'
       - 'playgrounds/vite/node_modules'
+
+  # The cache volume in pipeline.yml holds the directories of the two caches
+  # below. steps/setup.sh restores an entry only when the volume lacks it.
+  #
+  # The toolchains, without the crates that Cargo downloads into `~/.cargo`.
+  - name: 'rust'
+    cache_key:
+      - 'rust'
+      - 'node24-bookworm'
+      - agent: 'arch'
+      - checksum: 'rust-toolchain.toml'
+    target_paths:
+      - '~/.rustup'
+
+  # The Turborepo cache entries of the build tasks of one commit, which
+  # steps/save-caches.sh copies out of the volume.
+  - name: 'turbo'
+    cache_key:
+      - 'turbo'
+      - 'node24-bookworm'
+      - agent: 'arch'
+      - env: 'RUST_KEY'
+        fallback_limit: true
+      - env: 'TREE_KEY'
+    target_paths:
+      - '.turbo/export'
