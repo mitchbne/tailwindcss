@@ -3,21 +3,31 @@
 # Builds Tailwind CSS and runs its Rust and Vitest unit tests, like the Build
 # and Test steps of .github/workflows/ci.yml. Runs in the node image that
 # .buildkite/pipeline.yml names, which has no pnpm or Rust toolchain.
+#
+# The cache volume in .buildkite/pipeline.yml keeps the Rust toolchain, Cargo's
+# target directory and Turborepo's cache between builds. Buildkite Cache keeps
+# node_modules, keyed on the lockfile (see .buildkite/cache.yml).
 
 set -euo pipefail
 
 echo "--- :package: Install pnpm and Rust"
-git config --global --add safe.directory "$PWD"
 export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 corepack enable
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+if [[ ! -x "$HOME/.cargo/bin/rustup" ]]; then
+  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
+fi
 # shellcheck source=/dev/null
 . "$HOME/.cargo/env"
 # Installs the toolchain that rust-toolchain.toml pins, then the WASM target.
 rustup target add wasm32-wasip1-threads
 
 echo "--- :pnpm: Install dependencies"
-pnpm install --frozen-lockfile
+buildkite-agent cache exec --name node_modules -- pnpm install --frozen-lockfile
+
+# `pnpm run` reinstalls when the checkout path differs from the one recorded in
+# node_modules, and each hosted agent has a different checkout path. The cache
+# key in .buildkite/cache.yml already covers every input of `pnpm install`.
+export pnpm_config_verify_deps_before_run=false
 
 echo "--- :hammer: Build"
 CARGO_PROFILE_RELEASE_LTO=off pnpm run build

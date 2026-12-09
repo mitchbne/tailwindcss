@@ -1,0 +1,36 @@
+# target_paths lists every node_modules directory that `pnpm install` creates.
+# Add the new directory here when a workspace package gains dependencies.
+caches:
+  - name: "node_modules"
+    cache_key:
+      - "node_modules"
+      - "node24-bookworm"
+      - agent: "arch"
+      - checksum:
+          - "pnpm-lock.yaml"
+          - "pnpm-workspace.yaml"
+          - "patches/**"
+          - "package.json"
+          - "crates/node/package.json"
+          - "crates/node/npm/*/package.json"
+          - "integrations/package.json"
+          - "packages/*/package.json"
+          - "playgrounds/*/package.json"
+    target_paths:
+      - "node_modules"
+      - "crates/node/node_modules"
+      - "crates/node/npm/wasm32-wasi/node_modules"
+      - "integrations/node_modules"
+      - "packages/@tailwindcss-browser/node_modules"
+      - "packages/@tailwindcss-cli/node_modules"
+      - "packages/@tailwindcss-node/node_modules"
+      - "packages/@tailwindcss-postcss/node_modules"
+      - "packages/@tailwindcss-standalone/node_modules"
+      - "packages/@tailwindcss-turbopack/node_modules"
+      - "packages/@tailwindcss-upgrade/node_modules"
+      - "packages/@tailwindcss-vite/node_modules"
+      - "packages/@tailwindcss-webpack/node_modules"
+      - "packages/tailwindcss/node_modules"
+      - "playgrounds/nextjs/node_modules"
+      - "playgrounds/v3/node_modules"
+      - "playgrounds/vite/node_modules"

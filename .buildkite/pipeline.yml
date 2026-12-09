@@ -3,8 +3,12 @@ steps:
     key: "test"
     command: ".buildkite/steps/test.sh"
     timeout_in_minutes: 10
+    image: "node:24-bookworm"
     agents:
       queue: "linux-large"
-    plugins:
-      - docker#v5.15.0:
-          image: "node:24-bookworm"
+    cache:
+      paths:
+        - ".turbo/cache"
+        - "target"
+        - "/root/.cargo"
+        - "/root/.rustup"
