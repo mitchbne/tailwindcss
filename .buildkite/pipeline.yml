@@ -9,6 +9,7 @@ cache:
     - 'target'
     - '/root/.cargo'
     - '/root/.rustup'
+    - '/root/.local/share/pnpm/store'
 
 steps:
   - label: ':jigsaw: Integration tests / upgrade'
