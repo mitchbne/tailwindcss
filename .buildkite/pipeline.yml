@@ -17,6 +17,9 @@ steps:
     # Vitest runs the test files in parallel, one process for each core.
     agents:
       queue: 'linux-large'
+    # The Vitest reporter sends the results to the Test Engine suite.
+    secrets:
+      BUILDKITE_ANALYTICS_TOKEN: ANALYTICS_TOKEN
     timeout_in_minutes: 10
 
   - label: ':lint-roller: Lint'
