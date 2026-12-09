@@ -3,7 +3,7 @@
 # Runs one directory of integration tests, like a job of
 # .github/workflows/integration-tests.yml.
 #
-# Usage: integration-tests.sh <directory under integrations/>
+# Usage: integration-tests.sh <directory or test file under integrations/>
 
 # shellcheck source=./setup.sh
 source "$(dirname "$0")/setup.sh"
