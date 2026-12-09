@@ -61,8 +61,10 @@ caches:
 
   - name: 'windows_build'
     cache_key:
-      - 'windows-build-v1'
+      - 'windows-build-v2'
       - env: 'RUST_INPUTS_KEY'
+        fallback_limit: true
+      - env: 'BUILDKITE_COMMIT'
     target_paths:
       - '.turbo/cache'
       - 'target'
