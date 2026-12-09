@@ -30,11 +30,21 @@ steps:
   - label: ':playwright: UI tests'
     key: 'ui-tests'
     command: '.buildkite/steps/ui-tests.sh'
+    # The Playwright reporter sends the results to the Tailwind CSS UI suite.
+    secrets:
+      BUILDKITE_ANALYTICS_TOKEN: ANALYTICS_TOKEN_UI
     timeout_in_minutes: 10
 
   - label: ':jigsaw: Integration tests / {{matrix}}'
     key: 'integration-tests'
     command: '.buildkite/steps/integration-tests.sh {{matrix}}'
+    # The Vitest reporter sends the results of every suite to the Tailwind CSS
+    # Integration suite. Vitest runs in `integrations`, so the reporter needs
+    # the prefix to name the test files from the repository root.
+    secrets:
+      BUILDKITE_ANALYTICS_TOKEN: ANALYTICS_TOKEN_INTEGRATION
+    env:
+      BUILDKITE_ANALYTICS_LOCATION_PREFIX: 'integrations'
     timeout_in_minutes: 10
     matrix:
       - 'upgrade'
