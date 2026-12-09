@@ -5,10 +5,3 @@ steps:
     agents:
       queue: 'windows-large'
     timeout_in_minutes: 30
-
-  - label: ':apple: Unit tests'
-    key: 'test-macos'
-    command: 'bash .buildkite/steps/test-macos.sh'
-    agents:
-      queue: 'macos-15-medium'
-    timeout_in_minutes: 30

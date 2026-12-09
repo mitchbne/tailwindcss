@@ -8,11 +8,11 @@ Write-Output '--- Agent tools'
 node --version; Check-Exit
 rustup --version; Check-Exit
 Write-Output '--- Install tools'
-$checksums = (Invoke-WebRequest 'https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt').Content
+$checksums = (Invoke-WebRequest 'https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt' -UseBasicParsing).Content
 $archive = (($checksums -split "`n") | Where-Object { $_ -match 'win-x64.zip$' }) -replace '^.*\s+', ''
 $tools = Join-Path $env:TEMP "tailwind-tools-$env:BUILDKITE_JOB_ID"
 New-Item -ItemType Directory -Path $tools | Out-Null
-Invoke-WebRequest "https://nodejs.org/dist/latest-v24.x/$archive" -OutFile "$tools\node.zip"
+Invoke-WebRequest "https://nodejs.org/dist/latest-v24.x/$archive" -OutFile "$tools\node.zip" -UseBasicParsing
 Expand-Archive "$tools\node.zip" -DestinationPath $tools
 $nodeDir = $archive -replace '\.zip$', ''
 $env:PATH = "$tools\$nodeDir;$env:PATH"
