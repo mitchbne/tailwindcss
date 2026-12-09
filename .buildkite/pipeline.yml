@@ -24,21 +24,109 @@ steps:
     command: '.buildkite/steps/lint.sh'
     timeout_in_minutes: 10
 
+  # The steps below run unless every file that the branch changed is one that
+  # cannot affect them. `exclude` names those files: documentation, the
+  # playgrounds, GitHub's workflows, and the plugin packages and integration
+  # tests that the step does not use. A change to any other file, such as the
+  # lockfile, `packages/tailwindcss` or `crates`, runs every step.
   - label: ':playwright: UI tests'
     key: 'ui-tests'
     command: '.buildkite/steps/ui-tests.sh'
     timeout_in_minutes: 10
+    if_changed:
+      include: '**'
+      exclude:
+        - &untested_files '{**.md,playgrounds/**,.github/**}'
+        - 'packages/@tailwindcss-{cli,postcss,standalone,turbopack,upgrade,vite,webpack}/**'
+        - 'integrations/**'
 
-  - label: ':jigsaw: Integration tests / {{matrix}}'
+  - group: ':jigsaw: Integration tests'
     key: 'integration-tests'
-    command: '.buildkite/steps/integration-tests.sh {{matrix}}'
-    timeout_in_minutes: 10
-    matrix:
-      - 'upgrade'
-      - 'vite'
-      - 'cli'
-      - 'postcss'
-      - 'oxide'
-      - 'webpack'
-      - 'turbopack'
-      - 'node'
+    steps:
+      - label: ':jigsaw: Integration tests / upgrade'
+        key: 'integration-tests-upgrade'
+        command: '.buildkite/steps/integration-tests.sh upgrade'
+        timeout_in_minutes: 10
+        if_changed:
+          include: '**'
+          exclude:
+            - *untested_files
+            - 'packages/@tailwindcss-{browser,standalone,turbopack,vite,webpack}/**'
+            - 'integrations/{cli,node,oxide,postcss,turbopack,vite,webpack}/**'
+
+      - label: ':jigsaw: Integration tests / vite'
+        key: 'integration-tests-vite'
+        command: '.buildkite/steps/integration-tests.sh vite'
+        timeout_in_minutes: 10
+        if_changed:
+          include: '**'
+          exclude:
+            - *untested_files
+            - 'packages/@tailwindcss-{browser,cli,postcss,standalone,turbopack,upgrade,webpack}/**'
+            - 'integrations/{cli,node,oxide,postcss,turbopack,upgrade,webpack}/**'
+
+      - label: ':jigsaw: Integration tests / cli'
+        key: 'integration-tests-cli'
+        command: '.buildkite/steps/integration-tests.sh cli'
+        timeout_in_minutes: 10
+        if_changed:
+          include: '**'
+          exclude:
+            - *untested_files
+            - 'packages/@tailwindcss-{browser,postcss,turbopack,upgrade,vite,webpack}/**'
+            - 'integrations/{node,oxide,postcss,turbopack,upgrade,vite,webpack}/**'
+
+      - label: ':jigsaw: Integration tests / postcss'
+        key: 'integration-tests-postcss'
+        command: '.buildkite/steps/integration-tests.sh postcss'
+        timeout_in_minutes: 10
+        if_changed:
+          include: '**'
+          exclude:
+            - *untested_files
+            - 'packages/@tailwindcss-{browser,cli,standalone,turbopack,upgrade,vite,webpack}/**'
+            - 'integrations/{cli,node,oxide,turbopack,upgrade,vite,webpack}/**'
+
+      - label: ':jigsaw: Integration tests / oxide'
+        key: 'integration-tests-oxide'
+        command: '.buildkite/steps/integration-tests.sh oxide'
+        timeout_in_minutes: 10
+        if_changed:
+          include: '**'
+          exclude:
+            - *untested_files
+            - 'packages/@tailwindcss-{browser,cli,postcss,standalone,turbopack,upgrade,vite,webpack}/**'
+            - 'integrations/{cli,node,postcss,turbopack,upgrade,vite,webpack}/**'
+
+      - label: ':jigsaw: Integration tests / webpack'
+        key: 'integration-tests-webpack'
+        command: '.buildkite/steps/integration-tests.sh webpack'
+        timeout_in_minutes: 10
+        if_changed:
+          include: '**'
+          exclude:
+            - *untested_files
+            - 'packages/@tailwindcss-{browser,cli,standalone,turbopack,upgrade,vite}/**'
+            - 'integrations/{cli,node,oxide,postcss,turbopack,upgrade,vite}/**'
+
+      - label: ':jigsaw: Integration tests / turbopack'
+        key: 'integration-tests-turbopack'
+        command: '.buildkite/steps/integration-tests.sh turbopack'
+        timeout_in_minutes: 10
+        if_changed:
+          include: '**'
+          exclude:
+            - *untested_files
+            - 'packages/@tailwindcss-{browser,cli,postcss,standalone,upgrade,vite,webpack}/**'
+            - 'integrations/{cli,node,oxide,postcss,upgrade,vite,webpack}/**'
+
+      - label: ':jigsaw: Integration tests / node'
+        key: 'integration-tests-node'
+        command: '.buildkite/steps/integration-tests.sh node'
+        timeout_in_minutes: 10
+        if_changed:
+          include: '**'
+          exclude:
+            - *untested_files
+            - 'packages/@tailwindcss-{browser,cli,postcss,standalone,turbopack,upgrade,vite,webpack}/**'
+            - 'integrations/{cli,oxide,postcss,turbopack,upgrade,vite,webpack}/**'
