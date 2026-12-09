@@ -8,6 +8,11 @@
 # The cache volume in .buildkite/pipeline.yml keeps the Rust toolchain, Cargo's
 # target directory and Turborepo's cache between builds. Buildkite Cache keeps
 # node_modules, keyed on the lockfile (see .buildkite/cache.yml).
+#
+# A job can get an empty volume, for example after some hours without a build.
+# Buildkite Cache also keeps the Rust toolchain and Turborepo's cache entries
+# for one commit, and this script restores them when the volume has none. The
+# lint step saves them (see save-caches.sh).
 
 set -euo pipefail
 
@@ -18,6 +23,9 @@ corepack enable
 # tests run pnpm in temporary directories, so make the repository's version the
 # global one.
 corepack install --global "$(node -p 'require("./package.json").packageManager')"
+if [[ ! -x "$HOME/.cargo/bin/rustup" ]]; then
+  buildkite-agent cache restore --name rust
+fi
 if [[ ! -x "$HOME/.cargo/bin/rustup" ]]; then
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
 fi
@@ -42,4 +50,17 @@ echo "--- :hammer: Build"
 rust_inputs=(crates Cargo.toml Cargo.lock rust-toolchain.toml)
 rust_key=$(git ls-files -s "${rust_inputs[@]}" | git hash-object --stdin)
 export TURBO_CACHE_DIR=".turbo/cache/rust-$rust_key"
+# Parts of the `turbo` cache key in .buildkite/cache.yml. A commit with other
+# files restores the newest entry that has the same Rust inputs, which still
+# holds the build of every package that the commit did not change.
+export RUST_KEY="$rust_key"
+TREE_KEY=$(git rev-parse 'HEAD^{tree}')
+export TREE_KEY
+if [[ -z "$(ls -A "$TURBO_CACHE_DIR" 2>/dev/null)" ]]; then
+  buildkite-agent cache restore --name turbo
+  if [[ -d .turbo/export ]]; then
+    mkdir -p "$TURBO_CACHE_DIR"
+    find .turbo/export -type f -exec mv -t "$TURBO_CACHE_DIR" {} +
+  fi
+fi
 CARGO_PROFILE_RELEASE_LTO=off pnpm run build
