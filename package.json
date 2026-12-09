@@ -49,8 +49,13 @@
   },
   "license": "MIT",
   "devDependencies": {
+    "@opentelemetry/api": "^1.10.0",
+    "@opentelemetry/context-async-hooks": "^3.1.2",
+    "@opentelemetry/exporter-trace-otlp-proto": "~0.301.2",
+    "@opentelemetry/sdk-trace": "^3.1.2",
     "@playwright/test": "^1.62.1",
     "@types/node": "catalog:",
+    "buildkite-test-collector": "^1.16.1",
     "postcss": "catalog:",
     "postcss-import": "^16.1.1",
     "prettier": "catalog:",

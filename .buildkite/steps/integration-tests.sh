@@ -12,6 +12,10 @@ source "$(dirname "$0")/setup.sh"
 git config --global user.name "Buildkite"
 git config --global user.email "buildkite@example.com"
 
+# Vitest runs in `integrations`, so the Test Engine reporter needs the prefix to
+# name the test files from the repository root.
+export BUILDKITE_ANALYTICS_LOCATION_PREFIX=integrations
+
 echo "+++ :jigsaw: Test $1"
 if [[ "$1" == upgrade ]]; then
   # The upgrade tests take longer than any other step when they run one at a
