@@ -24,15 +24,21 @@ corepack enable
 # global one.
 corepack install --global "$(node -p 'require("./package.json").packageManager')"
 if [[ ! -x "$HOME/.cargo/bin/rustup" ]]; then
+  # The volume is empty. Restore the toolchain, then install rustup itself,
+  # which is a small download.
   buildkite-agent cache restore --name rust
-fi
-if [[ ! -x "$HOME/.cargo/bin/rustup" ]]; then
   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain none
 fi
 # shellcheck source=/dev/null
 . "$HOME/.cargo/env"
-# Installs the toolchain that rust-toolchain.toml pins, then the WASM target.
+# Installs the toolchain that rust-toolchain.toml pins, unless the volume or
+# the restore provided it, then the WASM target.
 rustup target add wasm32-wasip1-threads
+# The profile in rust-toolchain.toml includes the documentation, which no step
+# reads. Removing it keeps the `rust` cache entry small.
+if grep -q '^rust-docs' < <(rustup component list --installed); then
+  rustup component remove rust-docs
+fi
 
 echo "--- :pnpm: Install dependencies"
 buildkite-agent cache exec --name node_modules -- pnpm install --frozen-lockfile
