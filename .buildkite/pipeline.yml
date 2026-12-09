@@ -4,6 +4,8 @@ agents:
   queue: 'linux-medium'
 
 cache:
+  # Probe: every build gets a new, empty volume.
+  name: 'cold-${BUILDKITE_BUILD_NUMBER}'
   paths:
     - '.turbo/cache'
     - 'target'
