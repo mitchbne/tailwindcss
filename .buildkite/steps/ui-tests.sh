@@ -10,4 +10,5 @@ echo "--- :playwright: Install Playwright browsers"
 pnpm exec playwright install --with-deps
 
 echo "+++ :playwright: Run Playwright tests"
-pnpm run test:ui
+pnpm run --filter=tailwindcss test:ui --workers=4 --reporter=line
+pnpm run --filter=@tailwindcss/browser test:ui --workers=4 --reporter=line
