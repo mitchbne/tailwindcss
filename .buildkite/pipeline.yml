@@ -9,6 +9,8 @@ cache:
     - 'target'
     - '/root/.cargo'
     - '/root/.rustup'
+    # The integration tests install packages in temporary directories.
+    - '/root/.local/share/pnpm/store'
 
 steps:
   - label: ':test_tube: Unit tests'
@@ -46,6 +48,9 @@ steps:
       - label: ':jigsaw: Integration tests / upgrade'
         key: 'integration-tests-upgrade'
         command: '.buildkite/steps/integration-tests.sh upgrade'
+        # Runs four tests at a time (see steps/integration-tests.sh).
+        agents:
+          queue: 'linux-large'
         timeout_in_minutes: 10
         if_changed:
           include: '**'

@@ -13,4 +13,12 @@ git config --global user.name "Buildkite"
 git config --global user.email "buildkite@example.com"
 
 echo "+++ :jigsaw: Test $1"
-pnpm run test:integrations "./integrations/$1"
+if [[ "$1" == upgrade ]]; then
+  # The upgrade tests take longer than any other step when they run one at a
+  # time. integrations/utils.ts makes every test concurrent when this variable
+  # is set.
+  export TAILWIND_INTEGRATION_CONCURRENT=1
+  pnpm run test:integrations "./integrations/$1" --maxConcurrency=4
+else
+  pnpm run test:integrations "./integrations/$1"
+fi

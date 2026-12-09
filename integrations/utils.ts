@@ -134,7 +134,7 @@ export function test(
       retry: config.retry ?? 0,
       only: only || (!process.env.CI && debug),
       skip,
-      concurrent,
+      concurrent: concurrent || process.env.TAILWIND_INTEGRATION_CONCURRENT === '1',
     },
     async (options) => {
       let rootDir = debug ? path.join(REPO_ROOT, '.debug') : TMP_ROOT
