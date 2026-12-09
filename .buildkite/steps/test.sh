@@ -33,6 +33,13 @@ buildkite-agent cache exec --name node_modules -- pnpm install --frozen-lockfile
 export pnpm_config_verify_deps_before_run=false
 
 echo "--- :hammer: Build"
+# Turborepo's hash of the native binding's build task leaves out some of the
+# files that the binding is compiled from, so a change to one of them would
+# restore a stale binary. Keep a separate Turborepo cache for each state of
+# those files.
+rust_inputs=(crates Cargo.toml Cargo.lock rust-toolchain.toml)
+rust_key=$(git ls-files -s "${rust_inputs[@]}" | git hash-object --stdin)
+export TURBO_CACHE_DIR=".turbo/cache/rust-$rust_key"
 CARGO_PROFILE_RELEASE_LTO=off pnpm run build
 
 echo "+++ :test_tube: Test"
