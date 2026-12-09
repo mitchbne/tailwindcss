@@ -7,6 +7,9 @@
 # The cache volume in .buildkite/pipeline.yml keeps the Rust toolchain, Cargo's
 # target directory and Turborepo's cache between builds. Buildkite Cache keeps
 # node_modules, keyed on the lockfile (see .buildkite/cache.yml).
+#
+# Builds of the default branch run every test. Builds of other branches run all
+# Rust tests, and only the Vitest files that import a file the branch changed.
 
 set -euo pipefail
 
@@ -33,4 +36,13 @@ echo "--- :hammer: Build"
 CARGO_PROFILE_RELEASE_LTO=off pnpm run build
 
 echo "+++ :test_tube: Test"
-pnpm run test
+if [[ "$BUILDKITE_BRANCH" == "$BUILDKITE_PIPELINE_DEFAULT_BRANCH" ]]; then
+  pnpm run test
+else
+  # Vitest passes without running a test when the commit it is given does not
+  # resolve, so resolve the base here, where a failure stops the script.
+  base=$(git merge-base "origin/$BUILDKITE_PIPELINE_DEFAULT_BRANCH" HEAD)
+  echo "Running the Vitest files affected by changes since $base"
+  # pnpm appends the flag to the `test` script, whose last command is Vitest.
+  pnpm run test --changed "$base"
+fi
