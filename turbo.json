@@ -4,7 +4,16 @@
   "tasks": {
     "@tailwindcss/oxide#build": {
       "dependsOn": ["^build"],
-      "outputs": ["./index.d.ts", "./index.js", "./*.node"],
+      // `scripts/move-artifacts.mjs` copies the binaries into `npm/`, where
+      // `pnpm pack` reads them from.
+      "outputs": [
+        "./index.d.ts",
+        "./index.js",
+        "./*.node",
+        "./npm/*/*.node",
+        "./npm/wasm32-wasi/tailwindcss-oxide.*",
+        "./npm/wasm32-wasi/wasi-worker*.mjs"
+      ],
       "inputs": [
         "./src/**/*",
         "./build.rs",
