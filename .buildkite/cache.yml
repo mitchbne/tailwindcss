@@ -4,7 +4,7 @@ caches:
   - name: 'node_modules'
     cache_key:
       - 'node_modules'
-      - env: 'NODE_MODULES_IMAGE'
+      - 'node24-bookworm'
       - agent: 'arch'
       - checksum:
           - 'pnpm-lock.yaml'

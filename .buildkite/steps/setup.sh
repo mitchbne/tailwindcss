@@ -27,7 +27,6 @@ fi
 rustup target add wasm32-wasip1-threads
 
 echo "--- :pnpm: Install dependencies"
-export NODE_MODULES_IMAGE="${NODE_MODULES_IMAGE:-node24-bookworm}"
 buildkite-agent cache exec --name node_modules -- pnpm install --frozen-lockfile
 
 # `pnpm run` reinstalls when the checkout path differs from the one recorded in

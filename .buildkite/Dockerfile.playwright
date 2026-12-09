@@ -1,6 +1,0 @@
-FROM node:24-bookworm
-
-ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
-
-RUN npx --yes playwright@1.62.1 install --with-deps \
-    && rm -rf /var/lib/apt/lists/* /root/.npm/_npx

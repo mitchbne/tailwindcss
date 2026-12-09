@@ -1,3 +1,5 @@
+image: 'node:24-bookworm'
+
 agents:
   queue: 'linux-medium'
 
@@ -9,22 +11,34 @@ cache:
     - '/root/.rustup'
 
 steps:
-  - label: ':docker: Inspect Playwright image'
-    key: 'inspect-playwright-image'
-    command: |
-      image="$$BUILDKITE_HOSTED_REGISTRY_URL/tailwindcss-playwright:1.62.1"
-      digest=$$(docker buildx imagetools inspect --raw "$$image" | jq -r '.manifests[] | select(.platform.architecture == "amd64") | .digest')
-      docker buildx imagetools inspect --raw "$${image%:*}@$$digest" | jq '{compressed_bytes: ([.layers[].size] | add), layers: [.layers[].size]}'
+  - label: ':test_tube: Unit tests'
+    key: 'test'
+    command: '.buildkite/steps/test.sh'
+    # Vitest runs the test files in parallel, one process for each core.
+    agents:
+      queue: 'linux-large'
     timeout_in_minutes: 10
 
-  - label: ':nodejs: Image startup control'
-    key: 'image-control'
-    image: 'node:24-bookworm'
-    command: 'node --version'
+  - label: ':lint-roller: Lint'
+    key: 'lint'
+    command: '.buildkite/steps/lint.sh'
     timeout_in_minutes: 10
 
   - label: ':playwright: UI tests'
     key: 'ui-tests'
-    image: '${BUILDKITE_HOSTED_REGISTRY_URL}/tailwindcss-playwright:1.62.1'
     command: '.buildkite/steps/ui-tests.sh'
     timeout_in_minutes: 10
+
+  - label: ':jigsaw: Integration tests / {{matrix}}'
+    key: 'integration-tests'
+    command: '.buildkite/steps/integration-tests.sh {{matrix}}'
+    timeout_in_minutes: 10
+    matrix:
+      - 'upgrade'
+      - 'vite'
+      - 'cli'
+      - 'postcss'
+      - 'oxide'
+      - 'webpack'
+      - 'turbopack'
+      - 'node'
