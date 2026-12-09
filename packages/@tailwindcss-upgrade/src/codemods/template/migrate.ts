@@ -135,3 +135,5 @@ export async function migrate(
   await writeFileSafely(fullPath, migrated)
   return true
 }
+
+// probe
