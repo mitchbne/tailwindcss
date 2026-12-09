@@ -10,4 +10,7 @@ echo "--- :playwright: Install Playwright browsers"
 pnpm exec playwright install --with-deps
 
 echo "+++ :playwright: Run Playwright tests"
-pnpm run test:ui
+# The same two commands as the `test:ui` script. playwright.config.ts allows
+# one worker in CI, and its HTML reporter prints no results to the log.
+pnpm run --filter=tailwindcss test:ui --workers=4 --reporter=list
+pnpm run --filter=@tailwindcss/browser test:ui --workers=4 --reporter=list
