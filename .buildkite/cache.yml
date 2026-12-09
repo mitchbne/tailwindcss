@@ -16,7 +16,7 @@ caches:
           - 'integrations/package.json'
           - 'packages/*/package.json'
           - 'playgrounds/*/package.json'
-    target_paths:
+    target_paths: &node-modules-paths
       - 'node_modules'
       - 'crates/node/node_modules'
       - 'crates/node/npm/wasm32-wasi/node_modules'
@@ -34,3 +34,35 @@ caches:
       - 'playgrounds/nextjs/node_modules'
       - 'playgrounds/v3/node_modules'
       - 'playgrounds/vite/node_modules'
+
+  - name: 'native_node_modules'
+    cache_key:
+      - 'native-node-modules-v1'
+      - agent: 'os'
+      - agent: 'arch'
+      - checksum:
+          - 'pnpm-lock.yaml'
+          - 'pnpm-workspace.yaml'
+          - 'patches/**'
+          - 'package.json'
+          - 'crates/node/package.json'
+          - 'crates/node/npm/*/package.json'
+          - 'integrations/package.json'
+          - 'packages/*/package.json'
+          - 'playgrounds/*/package.json'
+    target_paths: *node-modules-paths
+
+  - name: 'windows_tools'
+    cache_key:
+      - 'windows-tools-node24.24.0-pnpm11.9.0-v1'
+      - checksum: 'rust-toolchain.toml'
+    target_paths:
+      - '.native-cache'
+
+  - name: 'windows_build'
+    cache_key:
+      - 'windows-build-v1'
+      - env: 'RUST_INPUTS_KEY'
+    target_paths:
+      - '.turbo/cache'
+      - 'target'
