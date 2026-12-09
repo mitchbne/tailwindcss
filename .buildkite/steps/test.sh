@@ -10,6 +10,7 @@
 #
 # Builds of the default branch run every test. Builds of other branches run all
 # Rust tests, and only the Vitest files that import a file the branch changed.
+# A branch that changes a Rust file runs every Vitest file.
 
 set -euo pipefail
 
@@ -49,7 +50,14 @@ else
   # Vitest passes without running a test when the commit it is given does not
   # resolve, so resolve the base here, where a failure stops the script.
   base=$(git merge-base "origin/$BUILDKITE_PIPELINE_DEFAULT_BRANCH" HEAD)
-  echo "Running the Vitest files affected by changes since $base"
-  # pnpm appends the flag to the `test` script, whose last command is Vitest.
-  pnpm run test --changed "$base"
+  if git diff --quiet "$base" HEAD -- "${rust_inputs[@]}"; then
+    echo "Running the Vitest files affected by changes since $base"
+    # pnpm appends the flag to the `test` script, whose last command is Vitest.
+    pnpm run test --changed "$base"
+  else
+    # Vitest follows JavaScript imports, so it cannot tell which tests use the
+    # native binding that is compiled from these files.
+    echo "Rust files changed since $base, running every Vitest file"
+    pnpm run test
+  fi
 fi
