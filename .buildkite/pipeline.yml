@@ -58,13 +58,11 @@ steps:
     key: 'integration-tests'
     steps:
       # The upgrade suite runs in two jobs, each about two minutes long (see
-      # steps/upgrade-tests.sh). The build has more jobs than the hosted agents
-      # run at once, so these, the longest, get agents first.
+      # steps/upgrade-tests.sh).
       - label: ':jigsaw: Integration tests / upgrade %n'
         key: 'integration-tests-upgrade'
         command: '.buildkite/steps/upgrade-tests.sh "$$BUILDKITE_PARALLEL_JOB"'
         parallelism: 2
-        priority: 1
         secrets: &integration_suite_token
           BUILDKITE_ANALYTICS_TOKEN: ANALYTICS_TOKEN_INTEGRATION
         timeout_in_minutes: 10
