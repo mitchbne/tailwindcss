@@ -57,13 +57,16 @@ steps:
   - group: ':jigsaw: Integration tests'
     key: 'integration-tests'
     steps:
-      # Each test file of the upgrade suite gets its own job. Vitest runs the
-      # tests of one file one at a time, so `index.test.ts` alone sets the
-      # length of the suite, and the other two files would compete with it for
-      # the agent's CPUs.
+      # The upgrade suite runs in two jobs. `index.test.ts` takes about three
+      # minutes on its own, longer than any other job, so it gets an agent
+      # before the rest of the build, which has more jobs than the hosted
+      # agents run at once. The other two files share a job, which keeps them
+      # from competing with `index.test.ts` for an agent's CPUs without adding
+      # another job that waits for an agent.
       - label: ':jigsaw: Integration tests / upgrade / index'
         key: 'integration-tests-upgrade-index'
         command: '.buildkite/steps/integration-tests.sh upgrade/index.test.ts'
+        priority: 1
         secrets: &integration_suite_token
           BUILDKITE_ANALYTICS_TOKEN: ANALYTICS_TOKEN_INTEGRATION
         timeout_in_minutes: 10
@@ -74,16 +77,9 @@ steps:
             - 'packages/@tailwindcss-{browser,standalone,turbopack,vite,webpack}/**'
             - 'integrations/{cli,node,oxide,postcss,turbopack,vite,webpack}/**'
 
-      - label: ':jigsaw: Integration tests / upgrade / js-config'
-        key: 'integration-tests-upgrade-js-config'
-        command: '.buildkite/steps/integration-tests.sh upgrade/js-config.test.ts'
-        secrets: *integration_suite_token
-        timeout_in_minutes: 10
-        if_changed: *upgrade_changes
-
-      - label: ':jigsaw: Integration tests / upgrade / upgrade-errors'
-        key: 'integration-tests-upgrade-errors'
-        command: '.buildkite/steps/integration-tests.sh upgrade/upgrade-errors.test.ts'
+      - label: ':jigsaw: Integration tests / upgrade / js-config, upgrade-errors'
+        key: 'integration-tests-upgrade-others'
+        command: '.buildkite/steps/integration-tests.sh upgrade/js-config.test.ts upgrade/upgrade-errors.test.ts'
         secrets: *integration_suite_token
         timeout_in_minutes: 10
         if_changed: *upgrade_changes
