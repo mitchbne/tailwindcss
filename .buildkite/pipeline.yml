@@ -57,32 +57,23 @@ steps:
   - group: ':jigsaw: Integration tests'
     key: 'integration-tests'
     steps:
-      # The upgrade suite runs in two jobs. `index.test.ts` takes about three
-      # minutes on its own, longer than any other job, so it gets an agent
-      # before the rest of the build, which has more jobs than the hosted
-      # agents run at once. The other two files share a job, which keeps them
-      # from competing with `index.test.ts` for an agent's CPUs without adding
-      # another job that waits for an agent.
-      - label: ':jigsaw: Integration tests / upgrade / index'
-        key: 'integration-tests-upgrade-index'
-        command: '.buildkite/steps/integration-tests.sh upgrade/index.test.ts'
+      # The upgrade suite runs in two jobs, each about two minutes long (see
+      # steps/upgrade-tests.sh). The build has more jobs than the hosted agents
+      # run at once, so these, the longest, get agents first.
+      - label: ':jigsaw: Integration tests / upgrade %n'
+        key: 'integration-tests-upgrade'
+        command: '.buildkite/steps/upgrade-tests.sh "$$BUILDKITE_PARALLEL_JOB"'
+        parallelism: 2
         priority: 1
         secrets: &integration_suite_token
           BUILDKITE_ANALYTICS_TOKEN: ANALYTICS_TOKEN_INTEGRATION
         timeout_in_minutes: 10
-        if_changed: &upgrade_changes
+        if_changed:
           include: '**'
           exclude:
             - *untested_files
             - 'packages/@tailwindcss-{browser,standalone,turbopack,vite,webpack}/**'
             - 'integrations/{cli,node,oxide,postcss,turbopack,vite,webpack}/**'
-
-      - label: ':jigsaw: Integration tests / upgrade / js-config, upgrade-errors'
-        key: 'integration-tests-upgrade-others'
-        command: '.buildkite/steps/integration-tests.sh upgrade/js-config.test.ts upgrade/upgrade-errors.test.ts'
-        secrets: *integration_suite_token
-        timeout_in_minutes: 10
-        if_changed: *upgrade_changes
 
       - label: ':jigsaw: Integration tests / vite'
         key: 'integration-tests-vite'
