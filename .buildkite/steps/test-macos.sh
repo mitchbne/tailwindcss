@@ -24,7 +24,38 @@ echo '--- Build'
 rust_inputs=(crates Cargo.toml Cargo.lock rust-toolchain.toml)
 rust_key=$(git ls-files -s "${rust_inputs[@]}" | git hash-object --stdin)
 export TURBO_CACHE_DIR=".turbo/cache/rust-$rust_key"
+# Parts of the `macos_turbo` cache key in .buildkite/cache.yml.
+export RUST_KEY="$rust_key"
+TREE_KEY=$(git rev-parse 'HEAD^{tree}')
+export TREE_KEY
+# The cache volume can be empty or old. Buildkite Cache keeps this commit's
+# Turborepo entries too: restore them when the volume lacks the native binding,
+# falling back to an older commit with the same Rust inputs, or only this
+# commit's entry when the volume lacks other packages.
+build_tasks() {
+  pnpm exec turbo build --filter='!./playgrounds/*' --dry=json |
+    node -p 'JSON.parse(require("fs").readFileSync(0)).tasks.map((task) => [task.taskId, task.hash, task.cache.status].join(" ")).join("\n")'
+}
+tasks=$(build_tasks)
+if ! grep -q '^@tailwindcss/oxide#build .* HIT$' <<<"$tasks"; then
+  buildkite-agent cache restore --name macos_turbo
+elif grep -q ' MISS$' <<<"$tasks"; then
+  buildkite-agent cache restore --name macos_turbo_exact
+fi
+if [[ -d .turbo/export ]]; then
+  mkdir -p "$TURBO_CACHE_DIR"
+  find .turbo/export -type f -exec mv {} "$TURBO_CACHE_DIR" \;
+fi
 export CARGO_PROFILE_RELEASE_LTO=off
 pnpm run build
+# Save this commit's entries, without the other commits' that the volume keeps.
+# An entry that exists already is not uploaded again.
+rm -rf .turbo/export
+mkdir -p .turbo/export
+build_tasks | while read -r _ hash _; do
+  find "$TURBO_CACHE_DIR" -name "$hash*" -exec cp {} .turbo/export \;
+done
+du -sh .turbo/export
+buildkite-agent cache save --name macos_turbo
 echo '--- Test'
 pnpm run test

@@ -68,3 +68,27 @@ caches:
     target_paths:
       - '.turbo/cache'
       - 'target'
+
+  # The Turborepo cache entries of the build tasks of one commit on macOS, for
+  # when the cache volume is empty or old (see steps/test-macos.sh).
+  - name: 'macos_turbo'
+    cache_key:
+      - 'turbo'
+      - agent: 'os'
+      - agent: 'arch'
+      - env: 'RUST_KEY'
+        fallback_limit: true
+      - env: 'TREE_KEY'
+    target_paths:
+      - '.turbo/export'
+
+  # The same entry without the fallback: the name is not part of the address.
+  - name: 'macos_turbo_exact'
+    cache_key:
+      - 'turbo'
+      - agent: 'os'
+      - agent: 'arch'
+      - env: 'RUST_KEY'
+      - env: 'TREE_KEY'
+    target_paths:
+      - '.turbo/export'
