@@ -263,6 +263,9 @@ steps:
     depends_on: ['test', 'lint', 'ui-tests', 'integration-tests', 'windows', 'macos']
     allow_dependency_failure: true
     if: build.branch == pipeline.default_branch
+    # TODO: Create the DISCORD_WEBHOOK_URL cluster secret, then remove `skip`.
+    # A string gives Buildkite the reason it shows on the skipped step.
+    skip: 'TODO: Create discord webhook URL cluster secret'
     agents:
       queue: 'linux-small'
     # A secret in the cluster, which keeps the webhook URL out of this public
