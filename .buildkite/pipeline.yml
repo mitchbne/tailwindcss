@@ -57,9 +57,12 @@ steps:
   - group: ':jigsaw: Integration tests'
     key: 'integration-tests'
     steps:
-      - label: ':jigsaw: Integration tests / upgrade'
+      # The upgrade suite runs in two jobs, each about two minutes long (see
+      # steps/upgrade-tests.sh).
+      - label: ':jigsaw: Integration tests / upgrade %n'
         key: 'integration-tests-upgrade'
-        command: '.buildkite/steps/integration-tests.sh upgrade'
+        command: '.buildkite/steps/upgrade-tests.sh "$$BUILDKITE_PARALLEL_JOB"'
+        parallelism: 2
         secrets: &integration_suite_token
           BUILDKITE_ANALYTICS_TOKEN: ANALYTICS_TOKEN_INTEGRATION
         timeout_in_minutes: 10

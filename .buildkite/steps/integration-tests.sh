@@ -1,9 +1,9 @@
 #!/bin/bash
 
-# Runs one directory of integration tests, like a job of
+# Runs integration tests, like a job of
 # .github/workflows/integration-tests.yml.
 #
-# Usage: integration-tests.sh <directory under integrations/>
+# Usage: integration-tests.sh <directory or test file under integrations/>...
 
 # shellcheck source=./setup.sh
 source "$(dirname "$0")/setup.sh"
@@ -16,5 +16,5 @@ git config --global user.email "buildkite@example.com"
 # name the test files from the repository root.
 export BUILDKITE_ANALYTICS_LOCATION_PREFIX=integrations
 
-echo "+++ :jigsaw: Test $1"
-pnpm run test:integrations "./integrations/$1"
+echo "+++ :jigsaw: Test $*"
+pnpm run test:integrations "${@/#/./integrations/}"
