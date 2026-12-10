@@ -247,7 +247,10 @@ export default function tailwindcss(opts: PluginOptions = {}): Plugin[] {
           }
 
           DEBUG && I.end('[@tailwindcss/vite] Generate CSS (serve)')
-          return result
+          return {
+            code: result.code,
+            map: result.map ?? { mappings: '' },
+          }
         },
       },
     },
