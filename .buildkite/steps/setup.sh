@@ -66,11 +66,20 @@ export TREE_KEY
 # Restore when the volume lacks the build of the native binding, which takes
 # about a minute to compile. Checking for an empty directory is not enough: an
 # old version of the volume has entries, but not this commit's.
-if ! grep -q '^@tailwindcss/oxide#build .* HIT$' < <("$(dirname "$0")/turbo-build-tasks.sh"); then
+#
+# An old version can also have the binding but not this commit's other
+# packages, which take about 20s to build. Then only this commit's own entry
+# helps, and it exists only when a build of the same files has saved it, such
+# as a rebuild, or `main` after merging a branch that was built. An older entry
+# would have the packages that the volume already has.
+build_tasks=$("$(dirname "$0")/turbo-build-tasks.sh")
+if ! grep -q '^@tailwindcss/oxide#build .* HIT$' <<<"$build_tasks"; then
   buildkite-agent cache restore --name turbo
-  if [[ -d .turbo/export ]]; then
-    mkdir -p "$TURBO_CACHE_DIR"
-    find .turbo/export -type f -exec mv -t "$TURBO_CACHE_DIR" {} +
-  fi
+elif grep -q ' MISS$' <<<"$build_tasks"; then
+  buildkite-agent cache restore --name turbo_exact
+fi
+if [[ -d .turbo/export ]]; then
+  mkdir -p "$TURBO_CACHE_DIR"
+  find .turbo/export -type f -exec mv -t "$TURBO_CACHE_DIR" {} +
 fi
 CARGO_PROFILE_RELEASE_LTO=off pnpm run build

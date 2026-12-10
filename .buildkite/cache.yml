@@ -60,3 +60,15 @@ caches:
       - env: 'TREE_KEY'
     target_paths:
       - '.turbo/export'
+
+  # The same entry as `turbo`, without the fallback: the name is not part of
+  # the address, so this restores only the entry for this commit's files.
+  - name: 'turbo_exact'
+    cache_key:
+      - 'turbo'
+      - 'node24-bookworm'
+      - agent: 'arch'
+      - env: 'RUST_KEY'
+      - env: 'TREE_KEY'
+    target_paths:
+      - '.turbo/export'
