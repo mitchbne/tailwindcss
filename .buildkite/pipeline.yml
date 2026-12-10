@@ -254,3 +254,19 @@ steps:
         agents: *macos_agents
         timeout_in_minutes: 30
         matrix: *integration_suites
+
+  # Posts to Discord when a build of the default branch fails, like the notify
+  # jobs of .github/workflows/ci.yml and integration-tests.yml.
+  - label: ':discord: Notify'
+    key: 'notify'
+    command: '.buildkite/steps/notify-discord.sh test lint ui-tests integration-tests windows macos'
+    depends_on: ['test', 'lint', 'ui-tests', 'integration-tests', 'windows', 'macos']
+    allow_dependency_failure: true
+    if: build.branch == pipeline.default_branch
+    agents:
+      queue: 'linux-small'
+    # A secret in the cluster, which keeps the webhook URL out of this public
+    # repository.
+    secrets:
+      DISCORD_WEBHOOK_URL: DISCORD_WEBHOOK_URL
+    timeout_in_minutes: 5
