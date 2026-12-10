@@ -180,8 +180,9 @@ steps:
 
   # Windows and macOS run the same checks as Linux, except lint, on the default
   # branch only, like .github/workflows/ci.yml and integration-tests.yml. A
-  # branch runs them too when the build message contains `[ci-all]`. GitHub
-  # also runs the unit and UI tests for pull requests by depfu.
+  # branch runs them too when the build message contains `[ci-all]`, where
+  # GitHub reads the pull request's description. Like GitHub, commits by depfu
+  # also run the unit and UI tests.
   - group: ':windows: Windows'
     key: 'windows'
     steps:
