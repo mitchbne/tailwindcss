@@ -4,7 +4,8 @@ caches:
   - name: 'node_modules'
     cache_key:
       - 'node_modules'
-      - 'node24-bookworm'
+      - 'node24'
+      - agent: 'os'
       - agent: 'arch'
       - checksum:
           - 'pnpm-lock.yaml'
@@ -35,8 +36,8 @@ caches:
       - 'playgrounds/v3/node_modules'
       - 'playgrounds/vite/node_modules'
 
-  # The cache volume in pipeline.yml holds the directories of the two caches
-  # below. steps/setup.sh restores an entry only when the volume lacks it.
+  # The cache volumes in pipeline.yml hold the directories of the caches below.
+  # steps/setup.sh restores an entry only when the volume lacks it.
   #
   # The toolchains, without the crates that Cargo downloads into `~/.cargo`.
   - name: 'rust'
@@ -48,12 +49,12 @@ caches:
     target_paths:
       - '~/.rustup'
 
-  # The Turborepo cache entries of the build tasks of one commit, which
-  # steps/save-caches.sh copies out of the volume.
+  # The Turborepo cache entries of the build tasks of one commit on Linux or
+  # macOS, which steps/save-caches.sh copies out of the volume.
   - name: 'turbo'
     cache_key:
       - 'turbo'
-      - 'node24-bookworm'
+      - agent: 'os'
       - agent: 'arch'
       - env: 'RUST_KEY'
         fallback_limit: true
@@ -66,9 +67,31 @@ caches:
   - name: 'turbo_exact'
     cache_key:
       - 'turbo'
-      - 'node24-bookworm'
+      - agent: 'os'
       - agent: 'arch'
       - env: 'RUST_KEY'
       - env: 'TREE_KEY'
     target_paths:
       - '.turbo/export'
+
+  # Windows hosted agents have no cache volumes (see steps/windows.ps1). Node,
+  # pnpm and the Rust toolchain:
+  - name: 'windows_tools'
+    cache_key:
+      - 'windows-tools-node24.24.0-pnpm11.9.0-v1'
+      - checksum: 'rust-toolchain.toml'
+    target_paths:
+      - '.native-cache'
+
+  # Cargo's target directory and Turborepo's cache, saved for each commit. A
+  # commit with other files restores the newest entry with the same Rust
+  # inputs.
+  - name: 'windows_build'
+    cache_key:
+      - 'windows-build-v2'
+      - env: 'RUST_INPUTS_KEY'
+        fallback_limit: true
+      - env: 'BUILDKITE_COMMIT'
+    target_paths:
+      - '.turbo/cache'
+      - 'target'

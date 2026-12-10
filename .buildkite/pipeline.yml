@@ -1,18 +1,19 @@
-image: 'node:24-bookworm'
-
 agents:
   queue: 'linux-medium'
 
-cache:
-  paths:
-    - '.turbo/cache'
-    - 'target'
-    - '/root/.cargo'
-    - '/root/.rustup'
-
+# The Linux steps run in the node image, with a cache volume. Windows and macOS
+# agents run steps on the host, so the image and the volume are set on each
+# Linux step.
 steps:
   - label: ':test_tube: Unit tests'
     key: 'test'
+    image: &linux_image 'node:24-bookworm'
+    cache: &linux_cache
+      paths:
+        - '.turbo/cache'
+        - 'target'
+        - '/root/.cargo'
+        - '/root/.rustup'
     command: '.buildkite/steps/test.sh'
     # Vitest runs the test files in parallel, one process for each core.
     agents:
@@ -25,6 +26,8 @@ steps:
 
   - label: ':lint-roller: Lint'
     key: 'lint'
+    image: *linux_image
+    cache: *linux_cache
     command: '.buildkite/steps/lint.sh'
     timeout_in_minutes: 10
 
@@ -35,6 +38,8 @@ steps:
   # lockfile, `packages/tailwindcss` or `crates`, runs every step.
   - label: ':playwright: UI tests'
     key: 'ui-tests'
+    image: *linux_image
+    cache: *linux_cache
     command: '.buildkite/steps/ui-tests.sh'
     # The Playwright reporter sends the results to the Tailwind CSS UI suite.
     secrets:
@@ -61,6 +66,8 @@ steps:
       # steps/upgrade-tests.sh).
       - label: ':jigsaw: Integration tests / upgrade %n'
         key: 'integration-tests-upgrade'
+        image: *linux_image
+        cache: *linux_cache
         command: '.buildkite/steps/upgrade-tests.sh "$$BUILDKITE_PARALLEL_JOB"'
         parallelism: 2
         secrets: &integration_suite_token
@@ -75,6 +82,8 @@ steps:
 
       - label: ':jigsaw: Integration tests / vite'
         key: 'integration-tests-vite'
+        image: *linux_image
+        cache: *linux_cache
         command: '.buildkite/steps/integration-tests.sh vite'
         secrets: *integration_suite_token
         timeout_in_minutes: 10
@@ -87,6 +96,8 @@ steps:
 
       - label: ':jigsaw: Integration tests / cli'
         key: 'integration-tests-cli'
+        image: *linux_image
+        cache: *linux_cache
         command: '.buildkite/steps/integration-tests.sh cli'
         secrets: *integration_suite_token
         timeout_in_minutes: 10
@@ -99,6 +110,8 @@ steps:
 
       - label: ':jigsaw: Integration tests / postcss'
         key: 'integration-tests-postcss'
+        image: *linux_image
+        cache: *linux_cache
         command: '.buildkite/steps/integration-tests.sh postcss'
         secrets: *integration_suite_token
         timeout_in_minutes: 10
@@ -111,6 +124,8 @@ steps:
 
       - label: ':jigsaw: Integration tests / oxide'
         key: 'integration-tests-oxide'
+        image: *linux_image
+        cache: *linux_cache
         command: '.buildkite/steps/integration-tests.sh oxide'
         secrets: *integration_suite_token
         timeout_in_minutes: 10
@@ -123,6 +138,8 @@ steps:
 
       - label: ':jigsaw: Integration tests / webpack'
         key: 'integration-tests-webpack'
+        image: *linux_image
+        cache: *linux_cache
         command: '.buildkite/steps/integration-tests.sh webpack'
         secrets: *integration_suite_token
         timeout_in_minutes: 10
@@ -135,6 +152,8 @@ steps:
 
       - label: ':jigsaw: Integration tests / turbopack'
         key: 'integration-tests-turbopack'
+        image: *linux_image
+        cache: *linux_cache
         command: '.buildkite/steps/integration-tests.sh turbopack'
         secrets: *integration_suite_token
         timeout_in_minutes: 10
@@ -147,6 +166,8 @@ steps:
 
       - label: ':jigsaw: Integration tests / node'
         key: 'integration-tests-node'
+        image: *linux_image
+        cache: *linux_cache
         command: '.buildkite/steps/integration-tests.sh node'
         secrets: *integration_suite_token
         timeout_in_minutes: 10
@@ -156,3 +177,79 @@ steps:
             - *untested_files
             - 'packages/@tailwindcss-{browser,cli,postcss,standalone,turbopack,upgrade,vite,webpack}/**'
             - 'integrations/{cli,oxide,postcss,turbopack,upgrade,vite,webpack}/**'
+
+  # Windows and macOS run the same checks as Linux, except lint, on the default
+  # branch only, like .github/workflows/ci.yml and integration-tests.yml. A
+  # branch runs them too when the build message contains `[ci-all]`. GitHub
+  # also runs the unit and UI tests for pull requests by depfu.
+  - group: ':windows: Windows'
+    key: 'windows'
+    steps:
+      - label: ':windows: Unit tests'
+        key: 'windows-test'
+        command: 'powershell -NoProfile -File .buildkite/steps/windows.ps1 test'
+        if: &all_os_and_depfu build.branch == pipeline.default_branch || build.message =~ /\[ci-all\]/ || build.author.name == "depfu[bot]"
+        agents:
+          queue: 'windows-large'
+        timeout_in_minutes: 30
+
+      - label: ':windows: UI tests'
+        key: 'windows-ui-tests'
+        command: 'powershell -NoProfile -File .buildkite/steps/windows.ps1 ui'
+        if: *all_os_and_depfu
+        agents:
+          queue: 'windows-large'
+        timeout_in_minutes: 30
+
+      - label: ':windows: Integration tests / {{matrix}}'
+        key: 'windows-integration-tests'
+        command: 'powershell -NoProfile -File .buildkite/steps/windows.ps1 integration {{matrix}}'
+        if: &all_os build.branch == pipeline.default_branch || build.message =~ /\[ci-all\]/
+        agents:
+          queue: 'windows-medium'
+        timeout_in_minutes: 30
+        matrix: &integration_suites
+          - 'upgrade'
+          - 'vite'
+          - 'cli'
+          - 'postcss'
+          - 'oxide'
+          - 'webpack'
+          - 'turbopack'
+          - 'node'
+
+  # macOS agents have no Corepack and an older Node, so setup.sh installs Node
+  # and pnpm into `.native-cache`, which the cache volume keeps.
+  - group: ':apple: macOS'
+    key: 'macos'
+    steps:
+      - label: ':apple: Unit tests'
+        key: 'macos-test'
+        command: '.buildkite/steps/test.sh'
+        if: *all_os_and_depfu
+        cache: &macos_cache
+          name: 'tailwind-macos-native-v1'
+          paths:
+            - '.native-cache'
+            - '.turbo/cache'
+            - 'target'
+        agents: &macos_agents
+          queue: 'macos-15-medium'
+        timeout_in_minutes: 30
+
+      - label: ':apple: UI tests'
+        key: 'macos-ui-tests'
+        command: '.buildkite/steps/ui-tests.sh'
+        if: *all_os_and_depfu
+        cache: *macos_cache
+        agents: *macos_agents
+        timeout_in_minutes: 30
+
+      - label: ':apple: Integration tests / {{matrix}}'
+        key: 'macos-integration-tests'
+        command: '.buildkite/steps/integration-tests.sh {{matrix}}'
+        if: *all_os
+        cache: *macos_cache
+        agents: *macos_agents
+        timeout_in_minutes: 30
+        matrix: *integration_suites

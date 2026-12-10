@@ -14,8 +14,13 @@ rm -rf .turbo/export
 mkdir -p .turbo/export
 "$(dirname "$0")/turbo-build-tasks.sh" |
   while read -r _ hash _; do
-    find "$TURBO_CACHE_DIR" -name "$hash*" -exec cp -t .turbo/export {} +
+    find "$TURBO_CACHE_DIR" -name "$hash*" -exec cp {} .turbo/export \;
   done
 du -sh .turbo/export
 
-buildkite-agent cache save --name rust --name turbo
+# On macOS, the Rust toolchain is in the cache volume only (see setup.sh).
+if [[ "$(uname)" == Darwin ]]; then
+  buildkite-agent cache save --name turbo
+else
+  buildkite-agent cache save --name rust --name turbo
+fi
