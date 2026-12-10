@@ -16,7 +16,8 @@ if [[ "$(uname)" == Darwin ]]; then
 fi
 
 echo "+++ :test_tube: Test"
-if [[ "$BUILDKITE_BRANCH" == "$BUILDKITE_PIPELINE_DEFAULT_BRANCH" ]]; then
+# Timing sample of the default branch: run every test.
+if true; then
   pnpm run test
 else
   # Vitest passes without running a test when the commit it is given does not
