@@ -32,9 +32,11 @@ export TREE_KEY
 # Turborepo entries too: restore them when the volume lacks the native binding,
 # falling back to an older commit with the same Rust inputs, or only this
 # commit's entry when the volume lacks other packages.
+# Packages without a `build` script, such as the platform packages of the
+# native binding, never have a cached result, so leave them out.
 build_tasks() {
   pnpm exec turbo build --filter='!./playgrounds/*' --dry=json |
-    node -p 'JSON.parse(require("fs").readFileSync(0)).tasks.map((task) => [task.taskId, task.hash, task.cache.status].join(" ")).join("\n")'
+    node -p 'JSON.parse(require("fs").readFileSync(0)).tasks.filter((task) => task.command !== "<NONEXISTENT>").map((task) => [task.taskId, task.hash, task.cache.status].join(" ")).join("\n")'
 }
 tasks=$(build_tasks)
 if ! grep -q '^@tailwindcss/oxide#build .* HIT$' <<<"$tasks"; then
