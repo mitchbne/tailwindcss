@@ -1,0 +1,44 @@
+# The Windows and macOS unit and UI tests, like the Windows and macOS jobs of
+# .github/workflows/ci.yml. Uploaded by steps/native.sh.
+steps:
+  - group: ':windows: Windows'
+    key: 'windows'
+    steps:
+      - label: ':windows: Unit tests'
+        key: 'windows-test'
+        command: 'powershell -NoProfile -File .buildkite/steps/windows.ps1 test'
+        agents:
+          queue: 'windows-large'
+        timeout_in_minutes: 30
+
+      - label: ':windows: UI tests'
+        key: 'windows-ui-tests'
+        command: 'powershell -NoProfile -File .buildkite/steps/windows.ps1 ui'
+        agents:
+          queue: 'windows-large'
+        timeout_in_minutes: 30
+
+  # macOS agents have no Corepack and an older Node, so setup.sh installs Node
+  # and pnpm into `.native-cache`, which the cache volume keeps.
+  - group: ':apple: macOS'
+    key: 'macos'
+    steps:
+      - label: ':apple: Unit tests'
+        key: 'macos-test'
+        command: '.buildkite/steps/test.sh'
+        cache: &macos_cache
+          name: 'tailwind-macos-native-v1'
+          paths:
+            - '.native-cache'
+            - '.turbo/cache'
+            - 'target'
+        agents: &macos_agents
+          queue: 'macos-15-medium'
+        timeout_in_minutes: 30
+
+      - label: ':apple: UI tests'
+        key: 'macos-ui-tests'
+        command: '.buildkite/steps/ui-tests.sh'
+        cache: *macos_cache
+        agents: *macos_agents
+        timeout_in_minutes: 30

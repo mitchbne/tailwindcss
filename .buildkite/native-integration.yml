@@ -1,0 +1,38 @@
+# The Windows and macOS integration tests, like the Windows and macOS jobs of
+# .github/workflows/integration-tests.yml. Uploaded by steps/native.sh.
+steps:
+  - group: ':windows: Windows integration tests'
+    key: 'windows-integration'
+    steps:
+      - label: ':windows: Integration tests / {{matrix}}'
+        key: 'windows-integration-tests'
+        command: 'powershell -NoProfile -File .buildkite/steps/windows.ps1 integration {{matrix}}'
+        agents:
+          queue: 'windows-medium'
+        timeout_in_minutes: 30
+        matrix: &integration_suites
+          - 'upgrade'
+          - 'vite'
+          - 'cli'
+          - 'postcss'
+          - 'oxide'
+          - 'webpack'
+          - 'turbopack'
+          - 'node'
+
+  - group: ':apple: macOS integration tests'
+    key: 'macos-integration'
+    steps:
+      - label: ':apple: Integration tests / {{matrix}}'
+        key: 'macos-integration-tests'
+        command: '.buildkite/steps/integration-tests.sh {{matrix}}'
+        cache:
+          name: 'tailwind-macos-native-v1'
+          paths:
+            - '.native-cache'
+            - '.turbo/cache'
+            - 'target'
+        agents:
+          queue: 'macos-15-medium'
+        timeout_in_minutes: 30
+        matrix: *integration_suites
