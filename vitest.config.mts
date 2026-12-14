@@ -5,7 +5,11 @@ const require = createRequire(import.meta.url)
 
 export default defineConfig({
   test: {
-    reporters: ['default', ['buildkite-test-collector/vitest/reporter', { otelEnabled: true }]],
+    reporters: [
+      'default',
+      ['buildkite-test-collector/vitest/reporter', { otelEnabled: true }],
+      ...(process.env.BUILDKITE_JOB_ID ? ['./.buildkite/test-annotations.cjs'] : []),
+    ],
     includeTaskLocation: true,
     experimental: {
       openTelemetry: {

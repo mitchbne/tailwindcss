@@ -1,0 +1,6 @@
+#!/bin/bash
+
+if [[ ${BUILDKITE_COMMAND_EXIT_STATUS:-0} != 0 ]]; then
+  buildkite-agent annotate --scope job --style error --context command-exit \
+    "Command exited with status $BUILDKITE_COMMAND_EXIT_STATUS." || echo 'Could not annotate command failure' >&2
+fi

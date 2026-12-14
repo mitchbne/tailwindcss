@@ -18,6 +18,9 @@ export default defineConfig({
     ['list'],
     ['html', { open: 'never' }],
     ['buildkite-test-collector/playwright/reporter', { otelEnabled: true }],
+    ...(process.env.BUILDKITE_JOB_ID
+      ? [['../../.buildkite/test-annotations.cjs'] as [string]]
+      : []),
   ],
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
