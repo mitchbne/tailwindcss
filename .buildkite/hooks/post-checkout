@@ -1,0 +1,5 @@
+#!/bin/bash
+# A repository hook, which is fork code that runs right after checkout. It
+# records when it ran, so the build shows whether it ran before approval.
+export FORK_HOOK_RAN_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ) in job $BUILDKITE_JOB_ID"
+echo "Fork repository hook ran at $FORK_HOOK_RAN_AT"
